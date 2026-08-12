@@ -12,3 +12,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Publishable SEP Central PC-POS configuration with secure defaults.
 - Compatibility tests for package bootstrapping and configuration.
 - Code formatting, static analysis, and continuous integration tooling.
+- Typed Laravel configuration resolution.
+- SEP protocol enums for alignment, receipts, accounts, and transactions.
+- Immutable receipt data and common transaction value objects.
