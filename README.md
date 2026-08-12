@@ -2,7 +2,7 @@
 
 Laravel SEP Central PC-POS is an unofficial Laravel SDK intended to help Laravel applications integrate with SEP Central PC-POS services.
 
-The package currently provides Laravel integration and a publishable configuration foundation. Transaction operations are not part of the current public API.
+The package provides typed configuration and protocol data, plus OAuth access-token management for the SEP identity service. Transaction operations are not part of the current public API.
 
 ## Disclaimer
 
@@ -34,11 +34,25 @@ php artisan vendor:publish --tag=sep-pcpos-config
 
 The published `config/sep-pcpos.php` file contains settings for service URLs, credentials, terminal identity, timeouts, TLS, token caching, and logging. Service URLs and sensitive values have no defaults and must be supplied for your own account and environment.
 
+The identity URL is the complete OAuth token endpoint. The scope must be supplied exactly as issued by the provider. Password-grant body credentials and optional HTTP Basic Authentication credentials are separate settings:
+
+```env
+SEP_PCPOS_ENABLED=true
+SEP_PCPOS_IDENTITY_URL=
+SEP_PCPOS_SCOPE=
+SEP_PCPOS_USERNAME=
+SEP_PCPOS_PASSWORD=
+SEP_PCPOS_BASIC_AUTH_USERNAME=
+SEP_PCPOS_BASIC_AUTH_PASSWORD=
+```
+
+Access tokens are cached internally. When the identity service supplies a refresh token, the package uses it for renewal and safely falls back to the password grant only when the refresh grant is explicitly rejected.
+
 Payment amounts passed to the SDK must already be expressed in the monetary unit required by the configured SEP service. The package does not silently convert toman and rial values.
 
 ## Security
 
-Store credentials and other secrets in environment variables and never commit them to version control. Keep TLS verification enabled. If your environment requires a custom certificate authority, configure the CA bundle path instead of disabling certificate verification.
+Store credentials and other secrets in environment variables and never commit them to version control. Keep TLS verification enabled. If your environment requires a custom certificate authority, configure the CA bundle path instead of disabling certificate verification. Avoid printing, logging, or otherwise exposing resolved token values.
 
 ## License
 

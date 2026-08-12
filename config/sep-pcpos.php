@@ -7,6 +7,7 @@ return [
 
     'environment' => env('SEP_PCPOS_ENVIRONMENT', 'production'),
 
+    // The complete OAuth token endpoint; no path is appended by the package.
     'identity_url' => env('SEP_PCPOS_IDENTITY_URL'),
 
     'api_url' => env('SEP_PCPOS_API_URL'),

@@ -15,3 +15,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Typed Laravel configuration resolution.
 - SEP protocol enums for alignment, receipts, accounts, and transactions.
 - Immutable receipt data and common transaction value objects.
+- OAuth password-grant authentication for the configured identity endpoint.
+- Cache-backed access-token management with refresh-token support.
+- Atomic locking to prevent concurrent token renewal requests.
