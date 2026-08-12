@@ -1,0 +1,74 @@
+{
+    "name": "zarbinco/laravel-sep-pcpos",
+    "description": "An unofficial Laravel SDK for integrating with SEP Central PC-POS services.",
+    "keywords": [
+        "fintech",
+        "iran",
+        "laravel",
+        "payment",
+        "pcpos",
+        "pos",
+        "saman-kish",
+        "sdk",
+        "sep"
+    ],
+    "homepage": "https://zarbinco.com",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Zarbin ITD Company",
+            "homepage": "https://zarbinco.com"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/zarbinco/laravel-sep-pcpos/issues",
+        "source": "https://github.com/zarbinco/laravel-sep-pcpos"
+    },
+    "type": "library",
+    "require": {
+        "php": "^8.2",
+        "illuminate/contracts": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.10",
+        "laravel/pint": "^1.24",
+        "orchestra/testbench": "^10.0|^11.0",
+        "phpunit/phpunit": "^11.5|^12.5|^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Zarbinco\\LaravelSepPcpos\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Zarbinco\\LaravelSepPcpos\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Zarbinco\\LaravelSepPcpos\\LaravelSepPcposServiceProvider"
+            ]
+        }
+    },
+    "scripts": {
+        "analyse": "phpstan analyse --memory-limit=1G",
+        "ci": [
+            "@validate:strict",
+            "@format:test",
+            "@analyse",
+            "@test"
+        ],
+        "format": "pint",
+        "format:test": "pint --test",
+        "test": "phpunit",
+        "validate:strict": "composer validate --strict"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
