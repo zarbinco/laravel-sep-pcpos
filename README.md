@@ -2,7 +2,7 @@
 
 Laravel SEP Central PC-POS is an unofficial Laravel SDK intended to help Laravel applications integrate with SEP Central PC-POS services.
 
-The package provides typed configuration and protocol data, OAuth access-token management, unique transaction identifier retrieval, and ordinary single-account purchases.
+The package provides typed configuration and protocol data, OAuth access-token management, unique transaction identifier retrieval, receipt customization, and single or shared purchases.
 
 ## Disclaimer
 
@@ -77,6 +77,69 @@ $result = $pcPos->purchase(
 );
 
 $rrn = $result->rrn()->value();
+```
+
+### Custom receipt
+
+Every purchase mode accepts an optional receipt. Empty item labels and values are preserved when they are meaningful to the terminal layout:
+
+```php
+use Zarbinco\LaravelSepPcpos\Data\Receipt\PrintItem;
+use Zarbinco\LaravelSepPcpos\Data\Receipt\Receipt;
+use Zarbinco\LaravelSepPcpos\Enums\Alignment;
+use Zarbinco\LaravelSepPcpos\Enums\ReceiptType;
+
+$receipt = Receipt::make('Thank you', [
+    new PrintItem('', '125000', Alignment::Right, ReceiptType::Both),
+]);
+
+$request = new PurchaseRequest(
+    terminalId: TerminalId::fromString('TEST_TERMINAL'),
+    amount: Amount::fromString('125000'),
+    identifier: $identifier,
+    receipt: $receipt,
+);
+```
+
+## Positional shared purchase
+
+Supply amounts in the exact account order configured for the terminal. Zero placeholders are supported, and the SDK requires their exact sum to equal the total.
+
+```php
+use Zarbinco\LaravelSepPcpos\Data\SharePurchaseRequest;
+
+$result = $pcPos->sharePurchase(new SharePurchaseRequest(
+    terminalId: TerminalId::fromString('TEST_TERMINAL'),
+    totalAmount: Amount::fromString('3000'),
+    identifier: $identifier,
+    orderedAmounts: [
+        Amount::fromString('1000'),
+        Amount::fromString('0'),
+        Amount::fromString('2000'),
+    ],
+));
+```
+
+> The amount list order must match the account order configured for the terminal in SEP's payment switch. The SDK cannot verify that remote configuration.
+
+## IBAN/account-identifier shared purchase
+
+Provide one to ten already-calculated shares. The SDK validates exact totals and serializes `Amount_Iban`, but it does not calculate business percentages. Provider-side validation remains authoritative for account identifiers.
+
+```php
+use Zarbinco\LaravelSepPcpos\Data\IbanShare;
+use Zarbinco\LaravelSepPcpos\Data\IbanSharePurchaseRequest;
+use Zarbinco\LaravelSepPcpos\ValueObjects\Iban;
+
+$result = $pcPos->ibanSharePurchase(new IbanSharePurchaseRequest(
+    terminalId: TerminalId::fromString('TEST_TERMINAL'),
+    totalAmount: Amount::fromString('3000'),
+    identifier: $identifier,
+    shares: [
+        new IbanShare(Amount::fromString('1000'), Iban::fromString('TESTACCOUNT1')),
+        new IbanShare(Amount::fromString('2000'), Iban::fromString('TESTACCOUNT2')),
+    ],
+));
 ```
 
 > Payment requests are never retried automatically. If a connection-level `TransportException` occurs after a payment request is dispatched, treat the result as uncertain. Do not submit another payment or generate a replacement identifier until the transaction has been reconciled.

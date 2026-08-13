@@ -10,6 +10,10 @@ use ReflectionClass;
 use ReflectionMethod;
 use Zarbinco\LaravelSepPcpos\Data\PurchaseRequest;
 use Zarbinco\LaravelSepPcpos\Data\PurchaseResult;
+use Zarbinco\LaravelSepPcpos\Data\Receipt\PrintItem;
+use Zarbinco\LaravelSepPcpos\Data\Receipt\Receipt;
+use Zarbinco\LaravelSepPcpos\Enums\Alignment;
+use Zarbinco\LaravelSepPcpos\Enums\ReceiptType;
 use Zarbinco\LaravelSepPcpos\ValueObjects\Amount;
 use Zarbinco\LaravelSepPcpos\ValueObjects\Identifier;
 use Zarbinco\LaravelSepPcpos\ValueObjects\ReferenceData;
@@ -71,6 +75,32 @@ final class PurchaseRequestTest extends TestCase
         }
     }
 
+    public function test_receipt_adds_only_exact_lowercase_user_notifiable_payload(): void
+    {
+        $request = new PurchaseRequest(
+            terminalId: TerminalId::fromString('test-terminal'),
+            amount: Amount::fromString('125000'),
+            identifier: Identifier::fromString('test-identifier'),
+            receipt: Receipt::make('Thank you', [
+                new PrintItem('', '125000', Alignment::Right, ReceiptType::Both),
+            ]),
+        );
+        $payload = $request->toPayload();
+
+        $this->assertSame([
+            'FooterMessage' => 'Thank you',
+            'PrintItems' => [[
+                'Item' => '',
+                'Value' => '125000',
+                'Alignment' => 0,
+                'ReceiptType' => 2,
+            ]],
+        ], $payload['userNotifiable'] ?? null);
+        $this->assertArrayNotHasKey('UserNotifiable', $payload);
+        $this->assertArrayNotHasKey('TotalAmount', $payload);
+        $this->assertArrayNotHasKey('Amount_Iban', $payload);
+    }
+
     public function test_zero_amount_is_rejected_at_request_boundary(): void
     {
         $this->expectException(InvalidArgumentException::class);
@@ -97,6 +127,7 @@ final class PurchaseRequestTest extends TestCase
         $this->assertSame('000identifier', $request->identifier()->value());
         $this->assertNull($request->reserveNumber());
         $this->assertNull($request->referenceData());
+        $this->assertNull($request->receipt());
     }
 
     public function test_request_is_readonly_and_constructor_does_not_accept_protocol_type_overrides(): void
@@ -113,6 +144,7 @@ final class PurchaseRequestTest extends TestCase
             'identifier',
             'reserveNumber',
             'referenceData',
+            'receipt',
         ], $parameters);
     }
 

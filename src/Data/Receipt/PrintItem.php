@@ -24,10 +24,6 @@ final class PrintItem
         $item = trim($item);
         $value = trim($value);
 
-        if ($item === '' || $value === '') {
-            throw new InvalidArgumentException('Receipt print item labels and values must not be empty.');
-        }
-
         if (Str::length($item) > 20) {
             throw new InvalidArgumentException('A receipt print item label must not exceed 20 characters.');
         }

@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Zarbinco\LaravelSepPcpos\Data;
 
 use InvalidArgumentException;
+use Zarbinco\LaravelSepPcpos\Data\Receipt\Receipt;
 use Zarbinco\LaravelSepPcpos\Enums\AccountType;
 use Zarbinco\LaravelSepPcpos\Enums\TransactionType;
+use Zarbinco\LaravelSepPcpos\Serialization\ReceiptSerializer;
 use Zarbinco\LaravelSepPcpos\ValueObjects\Amount;
 use Zarbinco\LaravelSepPcpos\ValueObjects\Identifier;
 use Zarbinco\LaravelSepPcpos\ValueObjects\ReferenceData;
@@ -21,6 +23,7 @@ final readonly class PurchaseRequest
         private Identifier $identifier,
         private ?ReserveNumber $reserveNumber = null,
         private ?ReferenceData $referenceData = null,
+        private ?Receipt $receipt = null,
     ) {
         if ($this->amount->value() === '0') {
             throw new InvalidArgumentException('The purchase amount must be greater than zero.');
@@ -52,6 +55,11 @@ final readonly class PurchaseRequest
         return $this->referenceData;
     }
 
+    public function receipt(): ?Receipt
+    {
+        return $this->receipt;
+    }
+
     /**
      * @return array{
      *     TerminalID: string,
@@ -60,7 +68,11 @@ final readonly class PurchaseRequest
      *     Identifier: string,
      *     TransactionType: int,
      *     ResNum?: string,
-     *     RefrenceData?: string
+     *     RefrenceData?: string,
+     *     userNotifiable?: array{
+     *         FooterMessage: string|null,
+     *         PrintItems: list<array{Item: string, Value: string, Alignment: int, ReceiptType: int}>
+     *     }
      * }
      */
     public function toPayload(): array
@@ -79,6 +91,10 @@ final readonly class PurchaseRequest
 
         if ($this->referenceData !== null) {
             $payload['RefrenceData'] = $this->referenceData->value();
+        }
+
+        if ($this->receipt !== null) {
+            $payload['userNotifiable'] = ReceiptSerializer::serialize($this->receipt);
         }
 
         return $payload;

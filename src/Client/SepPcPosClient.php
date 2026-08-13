@@ -7,8 +7,10 @@ namespace Zarbinco\LaravelSepPcpos\Client;
 use InvalidArgumentException;
 use Zarbinco\LaravelSepPcpos\Contracts\PcPosClient;
 use Zarbinco\LaravelSepPcpos\Contracts\PcPosTransport;
+use Zarbinco\LaravelSepPcpos\Data\IbanSharePurchaseRequest;
 use Zarbinco\LaravelSepPcpos\Data\PurchaseRequest;
 use Zarbinco\LaravelSepPcpos\Data\PurchaseResult;
+use Zarbinco\LaravelSepPcpos\Data\SharePurchaseRequest;
 use Zarbinco\LaravelSepPcpos\Exceptions\RemoteServiceException;
 use Zarbinco\LaravelSepPcpos\Exceptions\UnexpectedResponseDataException;
 use Zarbinco\LaravelSepPcpos\Http\ResponseEnvelope;
@@ -25,6 +27,10 @@ final class SepPcPosClient implements PcPosClient
     private const RECEIVE_IDENTIFIER_OPERATION = 'receive_identifier';
 
     private const PURCHASE_OPERATION = 'purchase';
+
+    private const SHARE_PURCHASE_OPERATION = 'share_purchase';
+
+    private const IBAN_SHARE_PURCHASE_OPERATION = 'iban_share_purchase';
 
     public function __construct(private readonly PcPosTransport $transport) {}
 
@@ -50,19 +56,49 @@ final class SepPcPosClient implements PcPosClient
 
     public function purchase(PurchaseRequest $request): PurchaseResult
     {
-        $response = $this->transport->post(self::START_PAYMENT_ENDPOINT, $request->toPayload());
-        $this->ensureServiceSuccess(self::PURCHASE_OPERATION, $response);
+        return $this->performPurchase(
+            self::PURCHASE_OPERATION,
+            $request->identifier(),
+            $request->toPayload(),
+        );
+    }
+
+    public function sharePurchase(SharePurchaseRequest $request): PurchaseResult
+    {
+        return $this->performPurchase(
+            self::SHARE_PURCHASE_OPERATION,
+            $request->identifier(),
+            $request->toPayload(),
+        );
+    }
+
+    public function ibanSharePurchase(IbanSharePurchaseRequest $request): PurchaseResult
+    {
+        return $this->performPurchase(
+            self::IBAN_SHARE_PURCHASE_OPERATION,
+            $request->identifier(),
+            $request->toPayload(),
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function performPurchase(string $operation, Identifier $identifier, array $payload): PurchaseResult
+    {
+        $response = $this->transport->post(self::START_PAYMENT_ENDPOINT, $payload);
+        $this->ensureServiceSuccess($operation, $response);
         $rrn = $response->data()['RRN'] ?? null;
 
         if (! is_string($rrn)) {
-            throw new UnexpectedResponseDataException(self::PURCHASE_OPERATION);
+            throw new UnexpectedResponseDataException($operation);
         }
 
         try {
-            return new PurchaseResult($request->identifier(), Rrn::fromString($rrn));
+            return new PurchaseResult($identifier, Rrn::fromString($rrn));
         } catch (InvalidArgumentException $exception) {
             throw new UnexpectedResponseDataException(
-                self::PURCHASE_OPERATION,
+                $operation,
                 previous: $exception,
             );
         }

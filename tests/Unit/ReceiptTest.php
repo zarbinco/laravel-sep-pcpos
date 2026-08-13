@@ -47,6 +47,24 @@ final class ReceiptTest extends TestCase
         $this->assertSame(str_repeat('م', 20), $printItem->value());
     }
 
+    #[DataProvider('emptyPrintItemContent')]
+    public function test_print_item_accepts_empty_content(string $item, string $value): void
+    {
+        $printItem = $this->item($item, $value);
+
+        $this->assertSame(trim($item), $printItem->item());
+        $this->assertSame(trim($value), $printItem->value());
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function emptyPrintItemContent(): iterable
+    {
+        yield 'known working empty item' => ['', '125000'];
+        yield 'empty value' => ['Amount', ''];
+        yield 'both empty' => ['', ''];
+        yield 'whitespace normalizes to empty' => ['   ', "\t"];
+    }
+
     #[DataProvider('invalidPrintItemFields')]
     public function test_print_item_rejects_invalid_fields(string $item, string $value): void
     {
@@ -60,9 +78,6 @@ final class ReceiptTest extends TestCase
      */
     public static function invalidPrintItemFields(): iterable
     {
-        yield 'empty item' => ['', 'value'];
-        yield 'whitespace item' => ['   ', 'value'];
-        yield 'empty value' => ['item', ''];
         yield '21-character item' => [str_repeat('ش', 21), 'value'];
         yield '21-character value' => ['item', str_repeat('م', 21)];
     }
