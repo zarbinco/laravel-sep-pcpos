@@ -22,3 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Common service response-envelope parsing.
 - Structured handling for remote request validation errors.
 - Typed transport, HTTP, and malformed-response exceptions.
+- Unique transaction identifier retrieval.
+- Typed ordinary single-account purchase requests.
+- Typed RRN handling for successful purchase responses.
+- Structured handling for SEP service-level operation failures.

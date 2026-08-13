@@ -7,7 +7,9 @@ namespace Zarbinco\LaravelSepPcpos;
 use Illuminate\Support\ServiceProvider;
 use Zarbinco\LaravelSepPcpos\Auth\CachedTokenProvider;
 use Zarbinco\LaravelSepPcpos\Auth\IdentityServerTokenClient;
+use Zarbinco\LaravelSepPcpos\Client\SepPcPosClient;
 use Zarbinco\LaravelSepPcpos\Configuration\LaravelPcPosConfiguration;
+use Zarbinco\LaravelSepPcpos\Contracts\PcPosClient;
 use Zarbinco\LaravelSepPcpos\Contracts\PcPosConfiguration;
 use Zarbinco\LaravelSepPcpos\Contracts\PcPosTransport;
 use Zarbinco\LaravelSepPcpos\Contracts\TokenClient;
@@ -21,6 +23,7 @@ final class LaravelSepPcposServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/sep-pcpos.php', 'sep-pcpos');
 
         $this->app->singleton(PcPosConfiguration::class, LaravelPcPosConfiguration::class);
+        $this->app->singleton(PcPosClient::class, SepPcPosClient::class);
         $this->app->singleton(TokenClient::class, IdentityServerTokenClient::class);
         $this->app->singleton(PcPosTransport::class, LaravelPcPosTransport::class);
         $this->app->singleton(TokenProvider::class, function (): CachedTokenProvider {

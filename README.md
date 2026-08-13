@@ -2,7 +2,7 @@
 
 Laravel SEP Central PC-POS is an unofficial Laravel SDK intended to help Laravel applications integrate with SEP Central PC-POS services.
 
-The package provides typed configuration and protocol data, plus OAuth access-token management for the SEP identity service. Transaction operations are not part of the current public API.
+The package provides typed configuration and protocol data, OAuth access-token management, unique transaction identifier retrieval, and ordinary single-account purchases.
 
 ## Disclaimer
 
@@ -51,6 +51,35 @@ Access tokens are cached internally. When the identity service supplies a refres
 Main API communication uses the configured `SEP_PCPOS_API_URL`, applies authentication internally, and normalizes the common SEP service response envelope. TLS verification remains enabled by default and can use a custom CA bundle. API requests are never retried automatically because repeating a financial request may be unsafe; recovery decisions belong to the operation using the transport.
 
 Payment amounts passed to the SDK must already be expressed in the monetary unit required by the configured SEP service. The package does not silently convert toman and rial values.
+
+## Ordinary purchase
+
+Resolve the operation client, request an identifier, persist that identifier in your application, and then submit an ordinary single-account purchase with an explicit terminal:
+
+```php
+use Zarbinco\LaravelSepPcpos\Contracts\PcPosClient;
+use Zarbinco\LaravelSepPcpos\Data\PurchaseRequest;
+use Zarbinco\LaravelSepPcpos\ValueObjects\Amount;
+use Zarbinco\LaravelSepPcpos\ValueObjects\TerminalId;
+
+$pcPos = app(PcPosClient::class);
+
+$identifier = $pcPos->receiveIdentifier();
+
+// Persist the identifier in your application before starting payment.
+
+$result = $pcPos->purchase(
+    new PurchaseRequest(
+        terminalId: TerminalId::fromString('YOUR_TERMINAL_ID'),
+        amount: Amount::fromString('125000'),
+        identifier: $identifier,
+    ),
+);
+
+$rrn = $result->rrn()->value();
+```
+
+> Payment requests are never retried automatically. If a connection-level `TransportException` occurs after a payment request is dispatched, treat the result as uncertain. Do not submit another payment or generate a replacement identifier until the transaction has been reconciled.
 
 ## Security
 
