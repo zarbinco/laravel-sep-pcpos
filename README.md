@@ -48,6 +48,8 @@ SEP_PCPOS_BASIC_AUTH_PASSWORD=
 
 Access tokens are cached internally. When the identity service supplies a refresh token, the package uses it for renewal and safely falls back to the password grant only when the refresh grant is explicitly rejected.
 
+Main API communication uses the configured `SEP_PCPOS_API_URL`, applies authentication internally, and normalizes the common SEP service response envelope. TLS verification remains enabled by default and can use a custom CA bundle. API requests are never retried automatically because repeating a financial request may be unsafe; recovery decisions belong to the operation using the transport.
+
 Payment amounts passed to the SDK must already be expressed in the monetary unit required by the configured SEP service. The package does not silently convert toman and rial values.
 
 ## Security

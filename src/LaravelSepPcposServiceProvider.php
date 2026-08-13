@@ -9,8 +9,10 @@ use Zarbinco\LaravelSepPcpos\Auth\CachedTokenProvider;
 use Zarbinco\LaravelSepPcpos\Auth\IdentityServerTokenClient;
 use Zarbinco\LaravelSepPcpos\Configuration\LaravelPcPosConfiguration;
 use Zarbinco\LaravelSepPcpos\Contracts\PcPosConfiguration;
+use Zarbinco\LaravelSepPcpos\Contracts\PcPosTransport;
 use Zarbinco\LaravelSepPcpos\Contracts\TokenClient;
 use Zarbinco\LaravelSepPcpos\Contracts\TokenProvider;
+use Zarbinco\LaravelSepPcpos\Http\LaravelPcPosTransport;
 
 final class LaravelSepPcposServiceProvider extends ServiceProvider
 {
@@ -20,6 +22,7 @@ final class LaravelSepPcposServiceProvider extends ServiceProvider
 
         $this->app->singleton(PcPosConfiguration::class, LaravelPcPosConfiguration::class);
         $this->app->singleton(TokenClient::class, IdentityServerTokenClient::class);
+        $this->app->singleton(PcPosTransport::class, LaravelPcPosTransport::class);
         $this->app->singleton(TokenProvider::class, function (): CachedTokenProvider {
             $cache = $this->app->make('cache.store');
 

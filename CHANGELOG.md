@@ -18,3 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - OAuth password-grant authentication for the configured identity endpoint.
 - Cache-backed access-token management with refresh-token support.
 - Atomic locking to prevent concurrent token renewal requests.
+- Authenticated transport for SEP Central PC-POS API requests without automatic retries.
+- Common service response-envelope parsing.
+- Structured handling for remote request validation errors.
+- Typed transport, HTTP, and malformed-response exceptions.

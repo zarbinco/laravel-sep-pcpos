@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Zarbinco\LaravelSepPcpos\Exceptions;
 
-use RuntimeException;
 use Throwable;
 
-class AuthenticationException extends RuntimeException
+class AuthenticationException extends PcPosException
 {
     public function __construct(
         string $message,
