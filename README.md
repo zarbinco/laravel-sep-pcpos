@@ -2,7 +2,7 @@
 
 Laravel SEP Central PC-POS is an unofficial Laravel SDK intended to help Laravel applications integrate with SEP Central PC-POS services.
 
-The package provides typed configuration and protocol data, OAuth access-token management, unique transaction identifier retrieval, receipt customization, and single or shared purchases.
+The package provides typed configuration and protocol data, OAuth access-token management, unique transaction identifier retrieval, receipt customization, single or shared purchases, and transaction inquiry and reconciliation.
 
 ## Disclaimer
 
@@ -143,6 +143,48 @@ $result = $pcPos->ibanSharePurchase(new IbanSharePurchaseRequest(
 ```
 
 > Payment requests are never retried automatically. If a connection-level `TransportException` occurs after a payment request is dispatched, treat the result as uncertain. Do not submit another payment or generate a replacement identifier until the transaction has been reconciled.
+
+## Transaction inquiry and reconciliation
+
+Use the same persisted identifier to inspect a transaction after an uncertain payment outcome. `inquiry()` performs exactly one non-destructive lookup:
+
+```php
+use Zarbinco\LaravelSepPcpos\Data\InquiryRequest;
+
+$inquiry = new InquiryRequest(
+    terminalId: TerminalId::fromString('TEST_TERMINAL'),
+    identifier: $identifier,
+);
+
+$result = $pcPos->inquiry($inquiry);
+```
+
+`reconcile()` performs the same non-destructive lookup and makes exactly one additional inquiry only when SEP returns switch response code `97`:
+
+```php
+$result = $pcPos->reconcile($inquiry);
+
+if ($result->uncertain()) {
+    // The second response was still code 97; apply your application's policy.
+}
+```
+
+Normal inquiry explicitly sends `CancelPendingRequest=false`. SEP documentation states that omitting this field may expire a pending transaction, so the SDK never relies on the provider default.
+
+Pending cancellation is a separate, explicit operation that requires the original identifier:
+
+```php
+use Zarbinco\LaravelSepPcpos\Data\PendingCancellationRequest;
+
+$result = $pcPos->cancelPending(new PendingCancellationRequest(
+    terminalId: TerminalId::fromString('TEST_TERMINAL'),
+    identifier: $identifier,
+));
+```
+
+This operation sends `CancelPendingRequest=true`. Its result describes the transaction state and does not by itself guarantee cancellation. Pending cancellation is never automatically retried after a connection-level failure.
+
+For safe uncertain-payment handling, receive and persist the identifier before starting payment. If `StartPayment` raises `TransportException`, do not submit another payment; inquire or reconcile using that same identifier. The host application remains responsible for persistence and for deciding when to reconcile.
 
 ## Security
 

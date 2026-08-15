@@ -30,3 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Ordered positional shared purchases.
 - IBAN/account-identifier shared purchases.
 - Exact shared-amount validation without integer precision loss.
+- Non-destructive transaction inquiry.
+- Explicit pending-transaction cancellation.
+- Documented switch response-code interpretation.
+- One-time code-97 transaction reconciliation.

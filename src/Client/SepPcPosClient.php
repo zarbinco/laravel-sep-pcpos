@@ -8,12 +8,16 @@ use InvalidArgumentException;
 use Zarbinco\LaravelSepPcpos\Contracts\PcPosClient;
 use Zarbinco\LaravelSepPcpos\Contracts\PcPosTransport;
 use Zarbinco\LaravelSepPcpos\Data\IbanSharePurchaseRequest;
+use Zarbinco\LaravelSepPcpos\Data\InquiryRequest;
+use Zarbinco\LaravelSepPcpos\Data\InquiryResult;
+use Zarbinco\LaravelSepPcpos\Data\PendingCancellationRequest;
 use Zarbinco\LaravelSepPcpos\Data\PurchaseRequest;
 use Zarbinco\LaravelSepPcpos\Data\PurchaseResult;
 use Zarbinco\LaravelSepPcpos\Data\SharePurchaseRequest;
 use Zarbinco\LaravelSepPcpos\Exceptions\RemoteServiceException;
 use Zarbinco\LaravelSepPcpos\Exceptions\UnexpectedResponseDataException;
 use Zarbinco\LaravelSepPcpos\Http\ResponseEnvelope;
+use Zarbinco\LaravelSepPcpos\Serialization\InquiryResultParser;
 use Zarbinco\LaravelSepPcpos\ValueObjects\Identifier;
 use Zarbinco\LaravelSepPcpos\ValueObjects\Rrn;
 
@@ -24,6 +28,9 @@ final class SepPcPosClient implements PcPosClient
 
     private const START_PAYMENT_ENDPOINT = '/v1/PcPosTransaction/StartPayment';
 
+    // Spelling matches the provider's published endpoint.
+    private const INQUIRY_ENDPOINT = '/v1/PcPosTransaction/Inquery';
+
     private const RECEIVE_IDENTIFIER_OPERATION = 'receive_identifier';
 
     private const PURCHASE_OPERATION = 'purchase';
@@ -31,6 +38,12 @@ final class SepPcPosClient implements PcPosClient
     private const SHARE_PURCHASE_OPERATION = 'share_purchase';
 
     private const IBAN_SHARE_PURCHASE_OPERATION = 'iban_share_purchase';
+
+    private const INQUIRY_OPERATION = 'inquiry';
+
+    private const RECONCILE_OPERATION = 'reconcile';
+
+    private const CANCEL_PENDING_OPERATION = 'cancel_pending';
 
     public function __construct(private readonly PcPosTransport $transport) {}
 
@@ -81,6 +94,27 @@ final class SepPcPosClient implements PcPosClient
         );
     }
 
+    public function inquiry(InquiryRequest $request): InquiryResult
+    {
+        return $this->performInquiry(self::INQUIRY_OPERATION, $request->toPayload());
+    }
+
+    public function reconcile(InquiryRequest $request): InquiryResult
+    {
+        $result = $this->performInquiry(self::RECONCILE_OPERATION, $request->toPayload());
+
+        if (! $result->requiresFollowUpInquiry()) {
+            return $result;
+        }
+
+        return $this->performInquiry(self::RECONCILE_OPERATION, $request->toPayload());
+    }
+
+    public function cancelPending(PendingCancellationRequest $request): InquiryResult
+    {
+        return $this->performInquiry(self::CANCEL_PENDING_OPERATION, $request->toPayload());
+    }
+
     /**
      * @param  array<string, mixed>  $payload
      */
@@ -102,6 +136,15 @@ final class SepPcPosClient implements PcPosClient
                 previous: $exception,
             );
         }
+    }
+
+    /** @param array<string, mixed> $payload */
+    private function performInquiry(string $operation, array $payload): InquiryResult
+    {
+        $response = $this->transport->post(self::INQUIRY_ENDPOINT, $payload);
+        $this->ensureServiceSuccess($operation, $response);
+
+        return InquiryResultParser::parse($response->data(), $operation);
     }
 
     private function ensureServiceSuccess(string $operation, ResponseEnvelope $response): void
