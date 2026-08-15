@@ -44,6 +44,7 @@ SEP_PCPOS_USERNAME=
 SEP_PCPOS_PASSWORD=
 SEP_PCPOS_BASIC_AUTH_USERNAME=
 SEP_PCPOS_BASIC_AUTH_PASSWORD=
+SEP_PCPOS_PURCHASE_ID_SHARE_WIRE_KEY=
 ```
 
 Access tokens are cached internally. When the identity service supplies a refresh token, the package uses it for renewal and safely falls back to the password grant only when the refresh grant is explicitly rejected.
@@ -141,6 +142,76 @@ $result = $pcPos->ibanSharePurchase(new IbanSharePurchaseRequest(
     ],
 ));
 ```
+
+## Bill payment
+
+Bill payments require the provider-issued Bill ID and Pay ID. The SDK preserves them as strings and does not apply a guessed local checksum:
+
+```php
+use Zarbinco\LaravelSepPcpos\Data\BillPaymentRequest;
+use Zarbinco\LaravelSepPcpos\ValueObjects\BillId;
+use Zarbinco\LaravelSepPcpos\ValueObjects\PayId;
+
+$result = $pcPos->billPayment(new BillPaymentRequest(
+    terminalId: TerminalId::fromString('TEST_TERMINAL'),
+    identifier: $identifier,
+    billId: BillId::fromString('TEST-BILL-001'),
+    payId: PayId::fromString('TEST-PAY-001'),
+));
+```
+
+## Purchase-ID payment
+
+A single Purchase-ID payment fixes the protocol transaction type and account type internally:
+
+```php
+use Zarbinco\LaravelSepPcpos\Data\PurchaseIdPaymentRequest;
+use Zarbinco\LaravelSepPcpos\ValueObjects\PurchaseId;
+
+$result = $pcPos->purchaseIdPayment(new PurchaseIdPaymentRequest(
+    terminalId: TerminalId::fromString('TEST_TERMINAL'),
+    amount: Amount::fromString('125000'),
+    identifier: $identifier,
+    purchaseId: PurchaseId::fromString('TEST-PURCHASE-001'),
+));
+```
+
+## Government/shared Purchase-ID payment
+
+Government/shared Purchase-ID payments support one to ten ordered shares and validate that their exact sum equals `TotalAmount`. The first share requires a Purchase ID. A missing Purchase ID on a later share is serialized as `0`, as specified by SEP.
+
+```php
+use Zarbinco\LaravelSepPcpos\Data\PurchaseIdShare;
+use Zarbinco\LaravelSepPcpos\Data\PurchaseIdSharePaymentRequest;
+use Zarbinco\LaravelSepPcpos\ValueObjects\Amount;
+use Zarbinco\LaravelSepPcpos\ValueObjects\Iban;
+use Zarbinco\LaravelSepPcpos\ValueObjects\PurchaseId;
+
+$result = $pcPos->purchaseIdSharePayment(new PurchaseIdSharePaymentRequest(
+    terminalId: TerminalId::fromString('TEST_TERMINAL'),
+    totalAmount: Amount::fromString('3000'),
+    identifier: $identifier,
+    shares: [
+        new PurchaseIdShare(
+            Amount::fromString('1000'),
+            Iban::fromString('TESTACCOUNT1'),
+            PurchaseId::fromString('TEST-PURCHASE-001'),
+        ),
+        new PurchaseIdShare(
+            Amount::fromString('2000'),
+            Iban::fromString('TESTACCOUNT2'),
+        ),
+    ],
+));
+```
+
+SEP materials in circulation use more than one spelling for the government/shared Purchase-ID compound field. Configure `protocol.purchase_id_share_wire_key` in `config/sep-pcpos.php`, or `SEP_PCPOS_PURCHASE_ID_SHARE_WIRE_KEY`, to the field name required by your SEP deployment. The accepted values are:
+
+- `PurchaseId_Amont_Iban` from the StartPayment parameter table
+- `PurchaseId_Amount_Iban` from the government/shared Purchase-ID instruction text
+- `PurchaseID_Amount_Iban` from the reviewed MerchantSample/reference payload
+
+The SDK accepts no arbitrary field names and sends exactly one configured spelling. This setting is required only for government/shared Purchase-ID payments.
 
 > Payment requests are never retried automatically. If a connection-level `TransportException` occurs after a payment request is dispatched, treat the result as uncertain. Do not submit another payment or generate a replacement identifier until the transaction has been reconciled.
 

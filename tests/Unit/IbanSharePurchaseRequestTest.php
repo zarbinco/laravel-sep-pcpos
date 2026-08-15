@@ -52,7 +52,7 @@ final class IbanSharePurchaseRequestTest extends TestCase
         $this->assertSame('TESTACCOUNT1', $request->shares()[0]->iban()->value());
         $this->assertStringNotContainsString('; ', $request->toPayload()['Amount_Iban']);
 
-        foreach (['PurchaseID', 'BillID', 'PayID', 'PurchaseId_Amont_Iban', 'TimeOut'] as $field) {
+        foreach (['PurchaseID', 'BillID', 'PayID', 'PurchaseId_Amont_Iban', 'PurchaseId_Amount_Iban', 'PurchaseID_Amount_Iban', 'TimeOut'] as $field) {
             $this->assertArrayNotHasKey($field, $request->toPayload());
         }
     }

@@ -23,7 +23,10 @@ final class LaravelSepPcposServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/sep-pcpos.php', 'sep-pcpos');
 
         $this->app->singleton(PcPosConfiguration::class, LaravelPcPosConfiguration::class);
-        $this->app->singleton(PcPosClient::class, SepPcPosClient::class);
+        $this->app->singleton(PcPosClient::class, fn (): SepPcPosClient => new SepPcPosClient(
+            transport: $this->app->make(PcPosTransport::class),
+            configuration: $this->app->make(PcPosConfiguration::class),
+        ));
         $this->app->singleton(TokenClient::class, IdentityServerTokenClient::class);
         $this->app->singleton(PcPosTransport::class, LaravelPcPosTransport::class);
         $this->app->singleton(TokenProvider::class, function (): CachedTokenProvider {

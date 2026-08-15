@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Zarbinco\LaravelSepPcpos\Contracts;
 
+use Zarbinco\LaravelSepPcpos\Enums\PurchaseIdShareWireKey;
+
 interface PcPosConfiguration
 {
     public function enabled(): bool;
@@ -25,6 +27,8 @@ interface PcPosConfiguration
     public function basicAuthPassword(): ?string;
 
     public function defaultTerminalId(): ?string;
+
+    public function purchaseIdShareWireKey(): ?PurchaseIdShareWireKey;
 
     public function connectTimeout(): float;
 

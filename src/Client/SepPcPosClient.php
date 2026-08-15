@@ -6,15 +6,21 @@ namespace Zarbinco\LaravelSepPcpos\Client;
 
 use InvalidArgumentException;
 use Zarbinco\LaravelSepPcpos\Contracts\PcPosClient;
+use Zarbinco\LaravelSepPcpos\Contracts\PcPosConfiguration;
 use Zarbinco\LaravelSepPcpos\Contracts\PcPosTransport;
+use Zarbinco\LaravelSepPcpos\Data\BillPaymentRequest;
+use Zarbinco\LaravelSepPcpos\Data\BillPaymentResult;
 use Zarbinco\LaravelSepPcpos\Data\IbanSharePurchaseRequest;
 use Zarbinco\LaravelSepPcpos\Data\InquiryRequest;
 use Zarbinco\LaravelSepPcpos\Data\InquiryResult;
 use Zarbinco\LaravelSepPcpos\Data\PendingCancellationRequest;
+use Zarbinco\LaravelSepPcpos\Data\PurchaseIdPaymentRequest;
+use Zarbinco\LaravelSepPcpos\Data\PurchaseIdSharePaymentRequest;
 use Zarbinco\LaravelSepPcpos\Data\PurchaseRequest;
 use Zarbinco\LaravelSepPcpos\Data\PurchaseResult;
 use Zarbinco\LaravelSepPcpos\Data\SharePurchaseRequest;
 use Zarbinco\LaravelSepPcpos\Exceptions\RemoteServiceException;
+use Zarbinco\LaravelSepPcpos\Exceptions\TransportConfigurationException;
 use Zarbinco\LaravelSepPcpos\Exceptions\UnexpectedResponseDataException;
 use Zarbinco\LaravelSepPcpos\Http\ResponseEnvelope;
 use Zarbinco\LaravelSepPcpos\Serialization\InquiryResultParser;
@@ -45,7 +51,16 @@ final class SepPcPosClient implements PcPosClient
 
     private const CANCEL_PENDING_OPERATION = 'cancel_pending';
 
-    public function __construct(private readonly PcPosTransport $transport) {}
+    private const BILL_PAYMENT_OPERATION = 'bill_payment';
+
+    private const PURCHASE_ID_PAYMENT_OPERATION = 'purchase_id_payment';
+
+    private const PURCHASE_ID_SHARE_PAYMENT_OPERATION = 'purchase_id_share_payment';
+
+    public function __construct(
+        private readonly PcPosTransport $transport,
+        private readonly ?PcPosConfiguration $configuration = null,
+    ) {}
 
     public function receiveIdentifier(): Identifier
     {
@@ -115,10 +130,56 @@ final class SepPcPosClient implements PcPosClient
         return $this->performInquiry(self::CANCEL_PENDING_OPERATION, $request->toPayload());
     }
 
+    public function billPayment(BillPaymentRequest $request): BillPaymentResult
+    {
+        return new BillPaymentResult(
+            $request->identifier(),
+            $this->performStartPayment(self::BILL_PAYMENT_OPERATION, $request->toPayload()),
+        );
+    }
+
+    public function purchaseIdPayment(PurchaseIdPaymentRequest $request): PurchaseResult
+    {
+        return $this->performPurchase(
+            self::PURCHASE_ID_PAYMENT_OPERATION,
+            $request->identifier(),
+            $request->toPayload(),
+        );
+    }
+
+    public function purchaseIdSharePayment(PurchaseIdSharePaymentRequest $request): PurchaseResult
+    {
+        try {
+            $wireKey = $this->configuration?->purchaseIdShareWireKey();
+        } catch (InvalidArgumentException) {
+            throw new TransportConfigurationException(
+                'The SEP PC-POS shared Purchase-ID wire key configuration is unsupported.',
+            );
+        }
+
+        if ($wireKey === null) {
+            throw new TransportConfigurationException(
+                'The SEP PC-POS shared Purchase-ID wire key configuration is required.',
+            );
+        }
+
+        return $this->performPurchase(
+            self::PURCHASE_ID_SHARE_PAYMENT_OPERATION,
+            $request->identifier(),
+            $request->toPayload($wireKey),
+        );
+    }
+
     /**
      * @param  array<string, mixed>  $payload
      */
     private function performPurchase(string $operation, Identifier $identifier, array $payload): PurchaseResult
+    {
+        return new PurchaseResult($identifier, $this->performStartPayment($operation, $payload));
+    }
+
+    /** @param array<string, mixed> $payload */
+    private function performStartPayment(string $operation, array $payload): Rrn
     {
         $response = $this->transport->post(self::START_PAYMENT_ENDPOINT, $payload);
         $this->ensureServiceSuccess($operation, $response);
@@ -129,7 +190,7 @@ final class SepPcPosClient implements PcPosClient
         }
 
         try {
-            return new PurchaseResult($identifier, Rrn::fromString($rrn));
+            return Rrn::fromString($rrn);
         } catch (InvalidArgumentException $exception) {
             throw new UnexpectedResponseDataException(
                 $operation,

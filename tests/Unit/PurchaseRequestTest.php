@@ -64,6 +64,8 @@ final class PurchaseRequestTest extends TestCase
             'totalAmount',
             'Amount_Iban',
             'PurchaseId_Amont_Iban',
+            'PurchaseId_Amount_Iban',
+            'PurchaseID_Amount_Iban',
             'BillID',
             'PayID',
             'PurchaseID',

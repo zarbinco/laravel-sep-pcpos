@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Zarbinco\LaravelSepPcpos\Configuration\LaravelPcPosConfiguration;
 use Zarbinco\LaravelSepPcpos\Contracts\PcPosConfiguration;
+use Zarbinco\LaravelSepPcpos\Enums\PurchaseIdShareWireKey;
 use Zarbinco\LaravelSepPcpos\Tests\TestCase;
 
 final class ConfigurationServiceTest extends TestCase
@@ -35,6 +36,7 @@ final class ConfigurationServiceTest extends TestCase
         $this->assertNull($configuration->basicAuthUsername());
         $this->assertNull($configuration->basicAuthPassword());
         $this->assertNull($configuration->defaultTerminalId());
+        $this->assertNull($configuration->purchaseIdShareWireKey());
         $this->assertSame(5.0, $configuration->connectTimeout());
         $this->assertSame(30.0, $configuration->requestTimeout());
         $this->assertTrue($configuration->verifyTls());
@@ -57,6 +59,7 @@ final class ConfigurationServiceTest extends TestCase
             'credentials' => ['username' => 'service-user', 'password' => 'secret-placeholder'],
             'basic_auth' => ['username' => 'client-user', 'password' => 'client-placeholder'],
             'terminal_id' => '0007',
+            'protocol' => ['purchase_id_share_wire_key' => 'PurchaseID_Amount_Iban'],
             'timeouts' => ['connect' => '2.5', 'request' => 20],
             'tls' => ['verify' => true, 'ca_bundle' => 'certificates/internal-ca.pem'],
             'token' => ['cache_key' => 'custom.token.key', 'expiry_leeway' => '45'],
@@ -73,6 +76,7 @@ final class ConfigurationServiceTest extends TestCase
         $this->assertSame('client-user', $configuration->basicAuthUsername());
         $this->assertSame('client-placeholder', $configuration->basicAuthPassword());
         $this->assertSame('0007', $configuration->defaultTerminalId());
+        $this->assertSame(PurchaseIdShareWireKey::MerchantSample, $configuration->purchaseIdShareWireKey());
         $this->assertSame(2.5, $configuration->connectTimeout());
         $this->assertSame(20.0, $configuration->requestTimeout());
         $this->assertTrue($configuration->verifyTls());
@@ -80,6 +84,24 @@ final class ConfigurationServiceTest extends TestCase
         $this->assertSame('custom.token.key', $configuration->tokenCacheKey());
         $this->assertSame(45, $configuration->tokenExpiryLeeway());
         $this->assertSame('stack', $configuration->loggingChannel());
+    }
+
+    #[DataProvider('supportedPurchaseIdShareWireKeys')]
+    public function test_each_supported_purchase_id_share_wire_key_resolves_exactly(
+        string $value,
+        PurchaseIdShareWireKey $expected,
+    ): void {
+        config()->set('sep-pcpos.protocol.purchase_id_share_wire_key', $value);
+
+        $this->assertSame($expected, $this->configuration()->purchaseIdShareWireKey());
+    }
+
+    /** @return iterable<string, array{string, PurchaseIdShareWireKey}> */
+    public static function supportedPurchaseIdShareWireKeys(): iterable
+    {
+        yield 'PDF parameter table' => ['PurchaseId_Amont_Iban', PurchaseIdShareWireKey::PdfParameterTable];
+        yield 'PDF instruction note' => ['PurchaseId_Amount_Iban', PurchaseIdShareWireKey::PdfInstructionNote];
+        yield 'MerchantSample reference' => ['PurchaseID_Amount_Iban', PurchaseIdShareWireKey::MerchantSample];
     }
 
     public function test_whitespace_only_optional_strings_normalize_to_null(): void
@@ -93,6 +115,7 @@ final class ConfigurationServiceTest extends TestCase
             'basic_auth.username',
             'basic_auth.password',
             'terminal_id',
+            'protocol.purchase_id_share_wire_key',
             'tls.ca_bundle',
             'logging.channel',
         ] as $key) {
@@ -109,6 +132,7 @@ final class ConfigurationServiceTest extends TestCase
         $this->assertNull($configuration->basicAuthUsername());
         $this->assertNull($configuration->basicAuthPassword());
         $this->assertNull($configuration->defaultTerminalId());
+        $this->assertNull($configuration->purchaseIdShareWireKey());
         $this->assertNull($configuration->caBundle());
         $this->assertNull($configuration->loggingChannel());
     }
@@ -154,6 +178,29 @@ final class ConfigurationServiceTest extends TestCase
         $this->expectExceptionMessage('must not be empty');
 
         $this->configuration()->tokenCacheKey();
+    }
+
+    public function test_invalid_purchase_id_share_wire_key_is_rejected_when_accessor_is_used(): void
+    {
+        config()->set('sep-pcpos.protocol.purchase_id_share_wire_key', 'Arbitrary_Field');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('unsupported');
+
+        $this->configuration()->purchaseIdShareWireKey();
+    }
+
+    public function test_incorrect_transposed_purchase_id_share_wire_key_is_rejected(): void
+    {
+        config()->set(
+            'sep-pcpos.protocol.purchase_id_share_wire_key',
+            implode('_', ['Iban', 'Amount', 'PurchaseId']),
+        );
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('unsupported');
+
+        $this->configuration()->purchaseIdShareWireKey();
     }
 
     private function configuration(): PcPosConfiguration

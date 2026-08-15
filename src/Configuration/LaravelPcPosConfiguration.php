@@ -7,6 +7,7 @@ namespace Zarbinco\LaravelSepPcpos\Configuration;
 use Illuminate\Contracts\Config\Repository;
 use InvalidArgumentException;
 use Zarbinco\LaravelSepPcpos\Contracts\PcPosConfiguration;
+use Zarbinco\LaravelSepPcpos\Enums\PurchaseIdShareWireKey;
 
 final class LaravelPcPosConfiguration implements PcPosConfiguration
 {
@@ -60,6 +61,20 @@ final class LaravelPcPosConfiguration implements PcPosConfiguration
     public function defaultTerminalId(): ?string
     {
         return $this->optionalString('terminal_id');
+    }
+
+    public function purchaseIdShareWireKey(): ?PurchaseIdShareWireKey
+    {
+        $value = $this->optionalString('protocol.purchase_id_share_wire_key');
+
+        if ($value === null) {
+            return null;
+        }
+
+        return PurchaseIdShareWireKey::tryFrom($value)
+            ?? throw new InvalidArgumentException(
+                'The sep-pcpos protocol.purchase_id_share_wire_key configuration value is unsupported.',
+            );
     }
 
     public function connectTimeout(): float

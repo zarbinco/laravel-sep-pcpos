@@ -24,6 +24,7 @@ final class ConfigurationTest extends TestCase
                 'credentials',
                 'basic_auth',
                 'terminal_id',
+                'protocol',
                 'timeouts',
                 'tls',
                 'token',
@@ -36,6 +37,7 @@ final class ConfigurationTest extends TestCase
         $this->assertNull(config('sep-pcpos.basic_auth.username'));
         $this->assertNull(config('sep-pcpos.basic_auth.password'));
         $this->assertNull(config('sep-pcpos.terminal_id'));
+        $this->assertNull(config('sep-pcpos.protocol.purchase_id_share_wire_key'));
         $this->assertTrue(config('sep-pcpos.tls.verify'));
         $this->assertNull(config('sep-pcpos.tls.ca_bundle'));
     }

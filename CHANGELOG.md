@@ -34,3 +34,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Explicit pending-transaction cancellation.
 - Documented switch response-code interpretation.
 - One-time code-97 transaction reconciliation.
+- Bill-payment requests and results.
+- Single Purchase-ID payments.
+- Government/shared Purchase-ID payments with exact allocation validation.
+- Compatibility handling for known SEP shared Purchase-ID wire-key spellings.
