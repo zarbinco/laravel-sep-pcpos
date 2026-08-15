@@ -43,6 +43,8 @@ final class ConfigurationServiceTest extends TestCase
         $this->assertNull($configuration->caBundle());
         $this->assertSame('sep-pcpos.token', $configuration->tokenCacheKey());
         $this->assertSame(60, $configuration->tokenExpiryLeeway());
+        $this->assertFalse($configuration->eventsEnabled());
+        $this->assertFalse($configuration->loggingEnabled());
         $this->assertNull($configuration->loggingChannel());
     }
 
@@ -63,7 +65,10 @@ final class ConfigurationServiceTest extends TestCase
             'timeouts' => ['connect' => '2.5', 'request' => 20],
             'tls' => ['verify' => true, 'ca_bundle' => 'certificates/internal-ca.pem'],
             'token' => ['cache_key' => 'custom.token.key', 'expiry_leeway' => '45'],
-            'logging' => ['channel' => 'stack'],
+            'observability' => [
+                'events' => ['enabled' => true],
+                'logging' => ['enabled' => true, 'channel' => 'stack'],
+            ],
         ]);
 
         $this->assertTrue($configuration->enabled());
@@ -83,6 +88,8 @@ final class ConfigurationServiceTest extends TestCase
         $this->assertSame('certificates/internal-ca.pem', $configuration->caBundle());
         $this->assertSame('custom.token.key', $configuration->tokenCacheKey());
         $this->assertSame(45, $configuration->tokenExpiryLeeway());
+        $this->assertTrue($configuration->eventsEnabled());
+        $this->assertTrue($configuration->loggingEnabled());
         $this->assertSame('stack', $configuration->loggingChannel());
     }
 
@@ -117,7 +124,7 @@ final class ConfigurationServiceTest extends TestCase
             'terminal_id',
             'protocol.purchase_id_share_wire_key',
             'tls.ca_bundle',
-            'logging.channel',
+            'observability.logging.channel',
         ] as $key) {
             config()->set("sep-pcpos.{$key}", " \t\n ");
         }
@@ -168,6 +175,25 @@ final class ConfigurationServiceTest extends TestCase
         $this->expectExceptionMessage('non-negative integer');
 
         $this->configuration()->tokenExpiryLeeway();
+    }
+
+    #[DataProvider('invalidObservabilityBooleans')]
+    public function test_observability_flags_require_booleans(string $key): void
+    {
+        config()->set("sep-pcpos.observability.{$key}", 'true');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('must be boolean');
+
+        $configuration = $this->configuration();
+        $key === 'events.enabled' ? $configuration->eventsEnabled() : $configuration->loggingEnabled();
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function invalidObservabilityBooleans(): iterable
+    {
+        yield 'events' => ['events.enabled'];
+        yield 'logging' => ['logging.enabled'];
     }
 
     public function test_empty_token_cache_key_fails_clearly(): void

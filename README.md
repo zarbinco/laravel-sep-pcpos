@@ -45,6 +45,9 @@ SEP_PCPOS_PASSWORD=
 SEP_PCPOS_BASIC_AUTH_USERNAME=
 SEP_PCPOS_BASIC_AUTH_PASSWORD=
 SEP_PCPOS_PURCHASE_ID_SHARE_WIRE_KEY=
+SEP_PCPOS_EVENTS_ENABLED=false
+SEP_PCPOS_LOGGING_ENABLED=false
+SEP_PCPOS_LOG_CHANNEL=
 ```
 
 Access tokens are cached internally. When the identity service supplies a refresh token, the package uses it for renewal and safely falls back to the password grant only when the refresh grant is explicitly rejected.
@@ -52,6 +55,29 @@ Access tokens are cached internally. When the identity service supplies a refres
 Main API communication uses the configured `SEP_PCPOS_API_URL`, applies authentication internally, and normalizes the common SEP service response envelope. TLS verification remains enabled by default and can use a custom CA bundle. API requests are never retried automatically because repeating a financial request may be unsafe; recovery decisions belong to the operation using the transport.
 
 Payment amounts passed to the SDK must already be expressed in the monetary unit required by the configured SEP service. The package does not silently convert toman and rial values.
+
+## Resolving the client
+
+Dependency injection is the recommended Laravel style. The `PcPosClient` contract resolves the package's configured client:
+
+```php
+use Zarbinco\LaravelSepPcpos\Contracts\PcPosClient;
+
+final class PosService
+{
+    public function __construct(
+        private readonly PcPosClient $pcPos,
+    ) {}
+}
+```
+
+The facade is a concise alternative and resolves the same `PcPosClient` service:
+
+```php
+use Zarbinco\LaravelSepPcpos\Facades\SepPcPos;
+
+$identifier = SepPcPos::receiveIdentifier();
+```
 
 ## Ordinary purchase
 
@@ -212,6 +238,50 @@ SEP materials in circulation use more than one spelling for the government/share
 - `PurchaseID_Amount_Iban` from the reviewed MerchantSample/reference payload
 
 The SDK accepts no arbitrary field names and sends exactly one configured spelling. This setting is required only for government/shared Purchase-ID payments.
+
+## Operation observability
+
+Lifecycle events and safe operation logging are opt-in and disabled by default. Enable them through `SEP_PCPOS_EVENTS_ENABLED` and `SEP_PCPOS_LOGGING_ENABLED`; `SEP_PCPOS_LOG_CHANNEL` optionally selects a Laravel logging channel.
+
+The package dispatches `PcPosOperationStarted`, `PcPosOperationSucceeded`, and `PcPosOperationFailed`. Events contain only the logical operation and, for failures, a broad failure category. They intentionally exclude requests, results, exceptions, identifiers, amounts, account details, and other transaction data. Applications needing business-specific events should dispatch their own after receiving the typed SDK result.
+
+Event listeners are operational observers, not authorization or payment-validation hooks. Listener and logger failures are isolated and never prevent an operation, replace its result or exception, or cause a retry. A listener may inspect `$event->operation` and a failure listener may also inspect `$event->category`.
+
+When logging is enabled, fixed records contain only `operation` and, for failures, `failure_category`. The package does not automatically log financial request or response payloads and does not provide transaction audit logging.
+
+## Testing
+
+Application tests can replace the public client with a strict, network-free fake. Configure the fake before resolving the application service under test:
+
+```php
+use Zarbinco\LaravelSepPcpos\Enums\PcPosOperation;
+use Zarbinco\LaravelSepPcpos\Facades\SepPcPos;
+use Zarbinco\LaravelSepPcpos\Testing\PcPosFixtures;
+
+$fake = SepPcPos::fake();
+
+$fake->queuePurchase(
+    PcPosFixtures::purchaseResult(),
+);
+
+// Run application code through the facade or an injected PcPosClient.
+
+$this->assertSame(1, $fake->callCount(PcPosOperation::Purchase));
+```
+
+Responses are consumed in FIFO order, requests are recorded in memory, and an unconfigured operation throws a testing configuration exception instead of fabricating success. The facade and a subsequently container-resolved `PcPosClient` use the same fake. Fake calls bypass transport, authentication, package events, and package logging.
+
+Network uncertainty can be tested without contacting SEP:
+
+```php
+$fake->queuePurchase(
+    PcPosFixtures::transportException(),
+);
+```
+
+The configured `TransportException` is thrown unchanged. It still represents an uncertain remote outcome in application logic and must not be treated as permission to retry a payment.
+
+An uncertain public reconciliation result can be configured with `PcPosFixtures::uncertainInquiryResult()`. The fake returns that configured result directly; it does not reproduce the real client's internal code-97 inquiry algorithm. All fixture defaults are synthetic and may be replaced with application-specific synthetic values.
 
 > Payment requests are never retried automatically. If a connection-level `TransportException` occurs after a payment request is dispatched, treat the result as uncertain. Do not submit another payment or generate a replacement identifier until the transaction has been reconciled.
 

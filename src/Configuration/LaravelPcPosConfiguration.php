@@ -119,7 +119,17 @@ final class LaravelPcPosConfiguration implements PcPosConfiguration
 
     public function loggingChannel(): ?string
     {
-        return $this->optionalString('logging.channel');
+        return $this->optionalString('observability.logging.channel');
+    }
+
+    public function eventsEnabled(): bool
+    {
+        return $this->boolean('observability.events.enabled');
+    }
+
+    public function loggingEnabled(): bool
+    {
+        return $this->boolean('observability.logging.enabled');
     }
 
     private function get(string $key): mixed

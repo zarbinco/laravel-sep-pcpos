@@ -28,7 +28,7 @@ final class ConfigurationTest extends TestCase
                 'timeouts',
                 'tls',
                 'token',
-                'logging',
+                'observability',
             ],
             array_keys($configuration),
         );
@@ -40,6 +40,9 @@ final class ConfigurationTest extends TestCase
         $this->assertNull(config('sep-pcpos.protocol.purchase_id_share_wire_key'));
         $this->assertTrue(config('sep-pcpos.tls.verify'));
         $this->assertNull(config('sep-pcpos.tls.ca_bundle'));
+        $this->assertFalse(config('sep-pcpos.observability.events.enabled'));
+        $this->assertFalse(config('sep-pcpos.observability.logging.enabled'));
+        $this->assertNull(config('sep-pcpos.observability.logging.channel'));
     }
 
     public function test_timeout_and_token_defaults_are_valid(): void

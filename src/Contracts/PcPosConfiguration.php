@@ -42,5 +42,9 @@ interface PcPosConfiguration
 
     public function tokenExpiryLeeway(): int;
 
+    public function eventsEnabled(): bool;
+
+    public function loggingEnabled(): bool;
+
     public function loggingChannel(): ?string;
 }

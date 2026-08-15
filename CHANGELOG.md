@@ -38,3 +38,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Single Purchase-ID payments.
 - Government/shared Purchase-ID payments with exact allocation validation.
 - Compatibility handling for known SEP shared Purchase-ID wire-key spellings.
+- Laravel facade backed by the same PC-POS client contract used for dependency injection.
+- Opt-in operation lifecycle events with data-minimal payloads.
+- Opt-in safe Laravel logging for operation status.
+- Isolation of observability failures from financial operation control flow.
+- Strict `PcPosClient` fake for application tests.
+- FIFO fake responses and in-memory call inspection.
+- Reusable synthetic PC-POS fixtures for common result and failure scenarios.
+- `SepPcPos::fake()` support for facade and container-based tests.

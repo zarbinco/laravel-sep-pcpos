@@ -46,7 +46,13 @@ return [
         'expiry_leeway' => (int) env('SEP_PCPOS_TOKEN_EXPIRY_LEEWAY', 60),
     ],
 
-    'logging' => [
-        'channel' => env('SEP_PCPOS_LOG_CHANNEL'),
+    'observability' => [
+        'events' => [
+            'enabled' => env('SEP_PCPOS_EVENTS_ENABLED', false),
+        ],
+        'logging' => [
+            'enabled' => env('SEP_PCPOS_LOGGING_ENABLED', false),
+            'channel' => env('SEP_PCPOS_LOG_CHANNEL'),
+        ],
     ],
 ];
