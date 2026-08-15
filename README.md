@@ -34,11 +34,12 @@ php artisan vendor:publish --tag=sep-pcpos-config
 
 The published `config/sep-pcpos.php` file contains settings for service URLs, credentials, terminal identity, timeouts, TLS, token caching, and logging. Service URLs and sensitive values have no defaults and must be supplied for your own account and environment.
 
-The identity URL is the complete OAuth token endpoint. The scope must be supplied exactly as issued by the provider. Password-grant body credentials and optional HTTP Basic Authentication credentials are separate settings:
+The identity URL is the complete OAuth token endpoint. The API URL is the base URL for Central PC-POS API communication. The scope must be supplied exactly as issued by the provider. Password-grant body credentials and optional HTTP Basic Authentication credentials are separate settings:
 
 ```env
 SEP_PCPOS_ENABLED=true
 SEP_PCPOS_IDENTITY_URL=
+SEP_PCPOS_API_URL=
 SEP_PCPOS_SCOPE=
 SEP_PCPOS_USERNAME=
 SEP_PCPOS_PASSWORD=
@@ -271,6 +272,8 @@ $this->assertSame(1, $fake->callCount(PcPosOperation::Purchase));
 
 Responses are consumed in FIFO order, requests are recorded in memory, and an unconfigured operation throws a testing configuration exception instead of fabricating success. The facade and a subsequently container-resolved `PcPosClient` use the same fake. Fake calls bypass transport, authentication, package events, and package logging.
 
+There is no configuration or environment switch for fake payments. Tests must install the fake explicitly with `SepPcPos::fake()` before resolving application services that receive `PcPosClient`.
+
 Network uncertainty can be tested without contacting SEP:
 
 ```php
@@ -326,6 +329,21 @@ $result = $pcPos->cancelPending(new PendingCancellationRequest(
 This operation sends `CancelPendingRequest=true`. Its result describes the transaction state and does not by itself guarantee cancellation. Pending cancellation is never automatically retried after a connection-level failure.
 
 For safe uncertain-payment handling, receive and persist the identifier before starting payment. If `StartPayment` raises `TransportException`, do not submit another payment; inquire or reconcile using that same identifier. The host application remains responsible for persistence and for deciding when to reconcile.
+
+## Exception guide
+
+- `AuthenticationException` covers identity-service and token-acquisition failures; its `AuthenticationConfigurationException` subtype identifies definite local authentication setup failures.
+- `TransportConfigurationException` means the main API request was not sent because local request preparation or configuration failed.
+- `TransportException` means main API communication was attempted and the remote outcome may be uncertain. Never treat it as proof that a payment failed or as permission to retry.
+- `RemoteValidationException` is a structured HTTP 400 validation response and is also an `ApiHttpException`; other known non-success HTTP statuses use `ApiHttpException`.
+- `RemoteServiceException` represents a type-valid service envelope that reports an operation-level service error.
+- `MalformedResponseException` identifies an invalid common response envelope, while `UnexpectedResponseDataException` identifies invalid operation-specific data inside an otherwise valid envelope.
+
+All package exceptions above share the `PcPosException` root. Application code should still handle `TransportException` separately because of its uncertain-outcome semantics.
+
+## Host application responsibilities
+
+This SDK handles the protocol boundary, not the application's payment workflow. The consuming application remains responsible for persisting the identifier before `StartPayment`, storing its transaction and business records, preventing duplicate user submissions, deciding when to inquire or reconcile, mapping results to orders or invoices, enforcing authorization and permissions, maintaining business audit trails, and implementing UI, SMS, and allocation-percentage logic.
 
 ## Security
 

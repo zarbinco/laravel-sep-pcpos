@@ -49,6 +49,30 @@
             "Zarbinco\\LaravelSepPcpos\\Tests\\": "tests/"
         }
     },
+    "archive": {
+        "exclude": [
+            "/.env*",
+            "/.compat-*/",
+            "/.github/",
+            "/.gitattributes",
+            "/.gitignore",
+            "/.idea/",
+            "/.phpstan.cache/",
+            "/.phpunit.cache/",
+            "/.phpunit.result.cache",
+            "/.vscode/",
+            "/coverage/",
+            "/node_modules/",
+            "/tests/",
+            "/vendor/",
+            "/composer.lock",
+            "/phpstan.neon",
+            "/phpunit.xml.dist",
+            "/*.zip",
+            "/*_REVIEW.md",
+            "/IMPLEMENTATION_REPORT.md"
+        ]
+    },
     "extra": {
         "laravel": {
             "providers": [

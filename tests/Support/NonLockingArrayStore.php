@@ -56,9 +56,15 @@ final class NonLockingArrayStore implements Store
         return $this->store->forever($key, $value);
     }
 
+    /**
+     * @param  string  $key
+     * @param  int  $seconds
+     */
     public function touch($key, $seconds): bool
     {
-        return $this->store->touch($key, $seconds);
+        $value = $this->store->get($key);
+
+        return $value !== null && $this->store->put($key, $value, $seconds);
     }
 
     public function forget($key): bool

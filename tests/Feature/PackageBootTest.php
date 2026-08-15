@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Zarbinco\LaravelSepPcpos\Tests\Feature;
 
+use Illuminate\Support\ServiceProvider;
 use Zarbinco\LaravelSepPcpos\LaravelSepPcposServiceProvider;
 use Zarbinco\LaravelSepPcpos\Tests\TestCase;
 
@@ -30,5 +31,17 @@ final class PackageBootTest extends TestCase
         $this->assertNull(config('sep-pcpos.identity_url'));
         $this->assertNull(config('sep-pcpos.api_url'));
         $this->assertTrue($application->isBooted());
+    }
+
+    public function test_config_publish_tag_registers_the_loadable_package_configuration(): void
+    {
+        $paths = ServiceProvider::pathsToPublish(LaravelSepPcposServiceProvider::class, 'sep-pcpos-config');
+        $source = array_key_first($paths);
+
+        $this->assertCount(1, $paths);
+        $this->assertIsString($source);
+        $this->assertSame(config_path('sep-pcpos.php'), $paths[$source]);
+        $this->assertIsArray(require $source);
+        $this->assertSame(array_keys(require $source), array_keys(config('sep-pcpos')));
     }
 }
